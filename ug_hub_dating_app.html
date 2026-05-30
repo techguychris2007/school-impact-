@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;1,500&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+--ug-green:#006837;--ug-gold:#FFD700;--ug-dark:#003d20;
+--bg:#0a0e0a;--surface:#111811;--card:#161e16;--border:rgba(0,104,55,0.3);
+--text:#e8f0e8;--muted:#7a9a7a;--accent:#00c853;--pink:#ff6b9d;--orange:#ff8c42;
+--radius:16px;--font:'Outfit',sans-serif;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:600px;overflow:hidden;user-select:none}
+.app{width:100%;height:600px;display:flex;flex-direction:column;position:relative;overflow:hidden}
+
+/* ── SCREENS ── */
+.screen{position:absolute;inset:0;display:none;flex-direction:column;animation:fadeIn 0.3s ease}
+.screen.active{display:flex}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── SPLASH ── */
+#splash{background:linear-gradient(160deg,#001a0e 0%,#003d20 50%,#001a0e 100%);align-items:center;justify-content:center;flex-direction:column;gap:24px}
+.splash-logo{display:flex;flex-direction:column;align-items:center;gap:12px}
+.logo-badge{width:90px;height:90px;border-radius:50%;background:linear-gradient(135deg,var(--ug-green),var(--ug-dark));border:3px solid var(--ug-gold);display:flex;align-items:center;justify-content:center;font-size:36px;box-shadow:0 0 40px rgba(0,104,55,0.6)}
+.logo-name{font-family:'Playfair Display',serif;font-size:2rem;color:var(--ug-gold);letter-spacing:0.05em}
+.logo-sub{font-size:0.72rem;letter-spacing:0.22em;text-transform:uppercase;color:var(--muted)}
+.logo-tagline{font-size:0.88rem;color:rgba(255,255,255,0.55);text-align:center;max-width:240px;line-height:1.6;font-style:italic}
+.splash-dots{display:flex;gap:6px;margin-top:8px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--ug-green);animation:pulse 1.4s ease-in-out infinite}
+.dot:nth-child(2){animation-delay:0.2s}.dot:nth-child(3){animation-delay:0.4s}
+@keyframes pulse{0%,100%{opacity:0.3;transform:scale(0.8)}50%{opacity:1;transform:scale(1.2)}}
+
+/* ── AUTH ── */
+#auth{background:var(--bg);padding:0}
+.auth-scroll{flex:1;overflow-y:auto;padding:24px 20px 100px}
+.auth-logo{display:flex;align-items:center;gap:10px;margin-bottom:28px}
+.auth-logo-badge{width:40px;height:40px;border-radius:50%;background:var(--ug-green);border:2px solid var(--ug-gold);display:flex;align-items:center;justify-content:center;font-size:18px}
+.auth-logo-text{font-family:'Playfair Display',serif;color:var(--ug-gold);font-size:1.1rem}
+.auth-tabs{display:flex;background:var(--surface);border-radius:12px;padding:4px;margin-bottom:28px;border:1px solid var(--border)}
+.auth-tab{flex:1;padding:10px;text-align:center;border-radius:10px;font-size:0.85rem;font-weight:500;cursor:pointer;color:var(--muted);transition:all 0.2s}
+.auth-tab.active{background:var(--ug-green);color:white}
+.auth-section{display:none}.auth-section.active{display:block}
+.auth-title{font-size:1.4rem;font-weight:600;margin-bottom:6px}
+.auth-subtitle{font-size:0.85rem;color:var(--muted);margin-bottom:24px}
+.form-group{margin-bottom:16px}
+.form-group label{display:block;font-size:0.75rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;font-weight:500}
+.form-group input,.form-group select{width:100%;padding:13px 16px;background:var(--surface);border:1.5px solid var(--border);border-radius:12px;color:var(--text);font-family:var(--font);font-size:0.9rem;outline:none;transition:border-color 0.2s}
+.form-group input:focus,.form-group select:focus{border-color:var(--ug-green)}
+.form-group select option{background:var(--surface)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn-main{width:100%;padding:14px;background:var(--ug-green);color:white;border:none;border-radius:12px;font-family:var(--font);font-size:0.9rem;font-weight:600;cursor:pointer;letter-spacing:0.05em;transition:all 0.2s;margin-top:8px}
+.btn-main:hover{background:#008a47;transform:translateY(-1px)}
+.photo-upload{border:2px dashed var(--border);border-radius:12px;padding:28px;text-align:center;cursor:pointer;margin-bottom:16px;transition:border-color 0.2s;background:var(--surface)}
+.photo-upload:hover{border-color:var(--ug-green)}
+.photo-upload-icon{font-size:2rem;margin-bottom:8px}
+.photo-upload p{font-size:0.8rem;color:var(--muted)}
+.interests-grid{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.interest-tag{padding:7px 14px;border:1.5px solid var(--border);border-radius:20px;font-size:0.78rem;cursor:pointer;transition:all 0.2s;color:var(--muted)}
+.interest-tag.selected{background:var(--ug-green);border-color:var(--ug-green);color:white}
+
+/* ── BOTTOM NAV ── */
+.bottom-nav{position:absolute;bottom:0;left:0;right:0;height:68px;background:var(--surface);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-around;padding:0 8px;z-index:10}
+.nav-btn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 16px;border-radius:12px;cursor:pointer;transition:all 0.2s;color:var(--muted);border:none;background:none;font-family:var(--font)}
+.nav-btn.active{color:var(--ug-green)}
+.nav-btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+.nav-btn span{font-size:0.62rem;font-weight:500;letter-spacing:0.05em}
+.nav-badge{position:relative}.nav-dot{position:absolute;top:-2px;right:-2px;width:8px;height:8px;background:var(--pink);border-radius:50%;border:2px solid var(--surface)}
+
+/* ── DISCOVER ── */
+#discover{background:var(--bg);padding-bottom:68px}
+.discover-header{padding:20px 20px 12px;display:flex;align-items:center;justify-content:space-between}
+.discover-header h2{font-size:1.3rem;font-weight:600}
+.filter-btn{width:38px;height:38px;background:var(--surface);border:1px solid var(--border);border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px}
+.card-stack{flex:1;padding:0 20px;overflow-y:auto;display:flex;flex-direction:column;gap:16px}
+.profile-card{background:var(--card);border:1px solid var(--border);border-radius:20px;overflow:hidden;cursor:pointer;transition:transform 0.2s,box-shadow 0.2s;position:relative}
+.profile-card:hover{transform:translateY(-3px);box-shadow:0 12px 40px rgba(0,104,55,0.2)}
+.profile-card-img{width:100%;height:200px;object-fit:cover;background:linear-gradient(135deg,#1a2e1a,#2d4a2d);display:flex;align-items:center;justify-content:center;font-size:4rem}
+.profile-card-body{padding:16px}
+.profile-card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.profile-card-name{font-size:1.1rem;font-weight:600}
+.profile-card-age{font-size:0.85rem;color:var(--muted)}
+.profile-card-dept{font-size:0.78rem;color:var(--ug-gold);font-weight:500;margin-bottom:8px}
+.profile-card-bio{font-size:0.82rem;color:var(--muted);line-height:1.5;margin-bottom:12px}
+.profile-card-tags{display:flex;flex-wrap:wrap;gap:6px}
+.profile-tag{padding:4px 10px;background:rgba(0,104,55,0.15);border:1px solid rgba(0,104,55,0.3);border-radius:20px;font-size:0.7rem;color:var(--accent)}
+.profile-card-actions{display:flex;gap:10px;margin-top:14px}
+.action-btn{flex:1;padding:10px;border-radius:10px;border:none;font-family:var(--font);font-size:0.8rem;font-weight:600;cursor:pointer;transition:all 0.2s}
+.btn-like{background:rgba(0,200,83,0.15);color:var(--accent);border:1px solid rgba(0,200,83,0.3)}
+.btn-like:hover{background:var(--accent);color:white}
+.btn-chat{background:rgba(0,104,55,0.2);color:var(--ug-gold);border:1px solid rgba(255,215,0,0.3)}
+.btn-chat:hover{background:var(--ug-gold);color:var(--ug-dark)}
+.online-dot{width:10px;height:10px;background:#00e676;border-radius:50%;border:2px solid var(--card)}
+
+/* ── SEARCH ── */
+#search-screen{background:var(--bg);padding-bottom:68px}
+.search-header{padding:20px}
+.search-header h2{font-size:1.3rem;font-weight:600;margin-bottom:14px}
+.search-input-wrap{position:relative}
+.search-input{width:100%;padding:13px 16px 13px 44px;background:var(--surface);border:1.5px solid var(--border);border-radius:14px;color:var(--text);font-family:var(--font);font-size:0.9rem;outline:none;transition:border-color 0.2s}
+.search-input:focus{border-color:var(--ug-green)}
+.search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:16px}
+.search-results{padding:0 20px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:2px}
+.search-result-item{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:14px;cursor:pointer;transition:background 0.15s}
+.search-result-item:hover{background:var(--surface)}
+.result-avatar{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,var(--ug-green),var(--ug-dark));display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;border:2px solid var(--border);position:relative}
+.result-info{flex:1}
+.result-name{font-weight:600;font-size:0.92rem}
+.result-dept{font-size:0.78rem;color:var(--muted)}
+.result-online{font-size:0.7rem;color:var(--accent)}
+.result-chat-btn{padding:7px 14px;background:var(--ug-green);color:white;border:none;border-radius:8px;font-family:var(--font);font-size:0.75rem;font-weight:600;cursor:pointer}
+
+/* ── MESSAGES ── */
+#messages-screen{background:var(--bg);padding-bottom:68px}
+.messages-header{padding:20px 20px 12px;display:flex;align-items:center;justify-content:space-between}
+.messages-header h2{font-size:1.3rem;font-weight:600}
+.messages-list{flex:1;overflow-y:auto;padding:0 20px;display:flex;flex-direction:column;gap:2px}
+.message-row{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;cursor:pointer;transition:background 0.15s}
+.message-row:hover{background:var(--surface)}
+.msg-avatar{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--ug-green),#00a650);display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0;position:relative}
+.msg-info{flex:1;min-width:0}
+.msg-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:3px}
+.msg-name{font-weight:600;font-size:0.92rem}
+.msg-time{font-size:0.7rem;color:var(--muted)}
+.msg-preview{font-size:0.8rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg-unread{width:18px;height:18px;background:var(--ug-green);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.65rem;color:white;font-weight:700;flex-shrink:0}
+
+/* ── CHAT ── */
+#chat-screen{background:var(--bg);display:flex;flex-direction:column}
+.chat-header{padding:14px 16px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+.chat-back{width:36px;height:36px;background:var(--card);border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:none;color:var(--text);font-size:18px}
+.chat-avatar{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--ug-green),#00a650);display:flex;align-items:center;justify-content:center;font-size:1.1rem;position:relative}
+.chat-user-info{flex:1}
+.chat-user-name{font-weight:600;font-size:0.95rem}
+.chat-user-status{font-size:0.72rem;color:var(--accent)}
+.chat-messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;max-height:420px}
+.chat-bubble-wrap{display:flex;align-items:flex-end;gap:8px}
+.chat-bubble-wrap.me{flex-direction:row-reverse}
+.bubble-avatar{width:28px;height:28px;border-radius:50%;background:var(--ug-green);display:flex;align-items:center;justify-content:center;font-size:0.75rem;flex-shrink:0}
+.chat-bubble{max-width:70%;padding:10px 14px;border-radius:16px;font-size:0.85rem;line-height:1.5}
+.chat-bubble.them{background:var(--surface);border:1px solid var(--border);border-bottom-left-radius:4px;color:var(--text)}
+.chat-bubble.me{background:var(--ug-green);color:white;border-bottom-right-radius:4px}
+.bubble-time{font-size:0.65rem;color:var(--muted);margin-top:3px;text-align:right}
+.bubble-time.left{text-align:left}
+.chat-typing{display:flex;align-items:center;gap:6px;padding:4px 0;opacity:0;transition:opacity 0.3s}
+.chat-typing.show{opacity:1}
+.typing-dots{display:flex;gap:3px}
+.typing-dot{width:6px;height:6px;border-radius:50%;background:var(--muted);animation:typing 1.2s ease infinite}
+.typing-dot:nth-child(2){animation-delay:0.2s}.typing-dot:nth-child(3){animation-delay:0.4s}
+@keyframes typing{0%,100%{transform:translateY(0);opacity:0.4}50%{transform:translateY(-4px);opacity:1}}
+.chat-input-wrap{padding:12px 16px;background:var(--surface);border-top:1px solid var(--border);display:flex;gap:10px;align-items:center}
+.chat-input{flex:1;padding:11px 16px;background:var(--card);border:1.5px solid var(--border);border-radius:12px;color:var(--text);font-family:var(--font);font-size:0.88rem;outline:none;transition:border-color 0.2s}
+.chat-input:focus{border-color:var(--ug-green)}
+.chat-send{width:42px;height:42px;background:var(--ug-green);border:none;border-radius:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s;flex-shrink:0}
+.chat-send:hover{background:#008a47}
+.chat-send svg{width:18px;height:18px;stroke:white;fill:none;stroke-width:2;stroke-linecap:round}
+.ai-indicator{font-size:0.68rem;color:var(--ug-gold);text-align:center;padding:4px 0;opacity:0.7}
+
+/* ── PROFILE SCREEN ── */
+#profile-screen{background:var(--bg);padding-bottom:68px;overflow-y:auto}
+.profile-hero{background:linear-gradient(160deg,var(--ug-dark),#002d14);padding:32px 20px 24px;text-align:center}
+.profile-pic-large{width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,var(--ug-green),#00a650);border:3px solid var(--ug-gold);display:flex;align-items:center;justify-content:center;font-size:2.4rem;margin:0 auto 14px}
+.profile-display-name{font-size:1.3rem;font-weight:700}
+.profile-dept-badge{display:inline-block;margin-top:4px;padding:4px 12px;background:rgba(255,215,0,0.15);border:1px solid rgba(255,215,0,0.3);border-radius:20px;font-size:0.75rem;color:var(--ug-gold)}
+.profile-stats{display:flex;justify-content:center;gap:32px;margin-top:20px}
+.pstat{text-align:center}
+.pstat-num{font-size:1.3rem;font-weight:700;color:var(--accent)}
+.pstat-label{font-size:0.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.08em}
+.profile-section{padding:20px}
+.profile-section-title{font-size:0.75rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);margin-bottom:12px;font-weight:600}
+.profile-card-inner{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px}
+.profile-info-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:0.85rem}
+.profile-info-row:last-child{border:none}
+.profile-info-label{color:var(--muted)}
+.logout-btn{width:100%;padding:13px;background:rgba(255,100,100,0.1);color:#ff6b6b;border:1.5px solid rgba(255,100,100,0.3);border-radius:12px;font-family:var(--font);font-size:0.88rem;font-weight:600;cursor:pointer;margin-top:12px}
+
+/* ── TOAST ── */
+.toast{position:absolute;top:16px;left:50%;transform:translateX(-50%) translateY(-80px);background:var(--ug-green);color:white;padding:10px 20px;border-radius:12px;font-size:0.82rem;font-weight:500;z-index:100;transition:transform 0.3s ease;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,0.3)}
+.toast.show{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- SPLASH -->
+<div class="screen active" id="splash">
+  <div class="splash-logo">
+    <div class="logo-badge">🎓</div>
+    <div class="logo-name">UG Hub</div>
+    <div class="logo-sub">University of Ghana · Dating & Social</div>
+    <div class="logo-tagline">"Find your match within the Legon community"</div>
+    <div class="splash-dots">
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+  </div>
+</div>
+
+<!-- AUTH -->
+<div class="screen" id="auth">
+  <div class="auth-scroll">
+    <div class="auth-logo">
+      <div class="auth-logo-badge">🎓</div>
+      <div class="auth-logo-text">UG Hub</div>
+    </div>
+    <div class="auth-tabs">
+      <div class="auth-tab active" onclick="switchTab('login')">Sign In</div>
+      <div class="auth-tab" onclick="switchTab('register')">Register</div>
+    </div>
+
+    <!-- LOGIN -->
+    <div class="auth-section active" id="login-section">
+      <div class="auth-title">Welcome back 👋</div>
+      <div class="auth-subtitle">Sign in to your UG Hub account</div>
+      <div class="form-group">
+        <label>Student ID</label>
+        <input type="text" placeholder="e.g. 10XXXXXXX" id="login-id"/>
+      </div>
+      <div class="form-group">
+        <label>Phone Number</label>
+        <input type="tel" placeholder="+233 XX XXX XXXX" id="login-phone"/>
+      </div>
+      <button class="btn-main" onclick="doLogin()">Sign In</button>
+      <p style="text-align:center;margin-top:14px;font-size:0.82rem;color:var(--muted)">Don't have an account? <span style="color:var(--accent);cursor:pointer" onclick="switchTab('register')">Register here</span></p>
+    </div>
+
+    <!-- REGISTER -->
+    <div class="auth-section" id="register-section">
+      <div class="auth-title">Join UG Hub 🇬🇭</div>
+      <div class="auth-subtitle">Create your profile and start connecting</div>
+
+      <div class="photo-upload" onclick="simulatePhoto()">
+        <div class="photo-upload-icon" id="upload-icon">📷</div>
+        <p id="upload-text">Tap to upload your photo</p>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>First Name</label>
+          <input type="text" placeholder="Ama" id="reg-fname"/>
+        </div>
+        <div class="form-group">
+          <label>Last Name</label>
+          <input type="text" placeholder="Owusu" id="reg-lname"/>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Student ID</label>
+          <input type="text" placeholder="10XXXXXXX" id="reg-id"/>
+        </div>
+        <div class="form-group">
+          <label>Age</label>
+          <input type="number" placeholder="20" min="17" max="35" id="reg-age"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Phone Number</label>
+        <input type="tel" placeholder="+233 XX XXX XXXX" id="reg-phone"/>
+      </div>
+      <div class="form-group">
+        <label>Department / Programme</label>
+        <select id="reg-dept">
+          <option value="">— Select your department —</option>
+          <option>Computer Science</option>
+          <option>Business Administration</option>
+          <option>Law</option>
+          <option>Medicine & Dentistry</option>
+          <option>Engineering</option>
+          <option>Political Science</option>
+          <option>Economics</option>
+          <option>Psychology</option>
+          <option>Pharmacy</option>
+          <option>Architecture</option>
+          <option>Fine Arts</option>
+          <option>Sociology</option>
+          <option>Communication Studies</option>
+          <option>Nursing</option>
+          <option>Agriculture</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Year of Study</label>
+        <select id="reg-year">
+          <option>Level 100</option>
+          <option>Level 200</option>
+          <option>Level 300</option>
+          <option>Level 400</option>
+          <option>Postgraduate</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>I'm interested in</label>
+        <select id="reg-gender">
+          <option>Women</option>
+          <option>Men</option>
+          <option>Everyone</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>About You</label>
+        <input type="text" placeholder="Something interesting about you..." id="reg-bio"/>
+      </div>
+      <div class="form-group">
+        <label>Your Interests (pick some)</label>
+        <div class="interests-grid" id="interests-grid">
+          <div class="interest-tag" onclick="toggleInterest(this)">📚 Studying</div>
+          <div class="interest-tag" onclick="toggleInterest(this)">⚽ Sports</div>
+          <div class="interest-tag" onclick="toggleInterest(this)">🎵 Music</div>
+          <div class="interest-tag" onclick="toggleInterest(this)">🎬 Movies</div>
+          <div class="interest-tag" onclick="toggleInterest(this)">🍜 Foodie</div>
+          <div class="interest-tag" onclick="toggleInterest(this)">✈️ Travel</div>
+          <div class="interest-tag" onclick="toggleInterest(this)">📷 Photography</div>
+          <div class="interest-tag" onclick="toggleInterest(this)">💃 Dancing</div>
+          <div class="interest-tag" onclick="toggleInterest(this)">🎮 Gaming</div>
+          <div class="interest-tag" onclick="toggleInterest(this)">🌿 Nature</div>
+          <div class="interest-tag" onclick="toggleInterest(this)">📖 Reading</div>
+          <div class="interest-tag" onclick="toggleInterest(this)">🏋️ Gym</div>
+        </div>
+      </div>
+      <button class="btn-main" onclick="doRegister()">Create My Profile 🎓</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<!-- DISCOVER -->
+<div class="screen" id="discover">
+  <div class="discover-header">
+    <div>
+      <div style="font-size:0.7rem;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase">Legon Campus</div>
+      <h2>Discover 💚</h2>
+    </div>
+    <div class="filter-btn">🎯</div>
+  </div>
+  <div class="card-stack" id="card-stack"></div>
+  <div class="bottom-nav" id="discover-nav">
+    <button class="nav-btn active" onclick="showTab('discover')">
+      <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Discover</span>
+    </button>
+    <button class="nav-btn" onclick="showTab('search-screen')">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <span>Search</span>
+    </button>
+    <button class="nav-btn nav-badge" onclick="showTab('messages-screen')">
+      <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+      <div class="nav-dot"></div>
+      <span>Chats</span>
+    </button>
+    <button class="nav-btn" onclick="showTab('profile-screen')">
+      <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span>Me</span>
+    </button>
+  </div>
+</div>
+
+<!-- SEARCH -->
+<div class="screen" id="search-screen">
+  <div class="search-header">
+    <h2>Find Students 🔍</h2>
+    <div class="search-input-wrap">
+      <span class="search-icon">🔍</span>
+      <input class="search-input" id="search-input" placeholder="Type a name to chat — no number needed!" oninput="doSearch(this.value)" />
+    </div>
+  </div>
+  <div class="search-results" id="search-results">
+    <p style="text-align:center;color:var(--muted);font-size:0.85rem;padding:32px 0">Start typing to find UG students by name ✨</p>
+  </div>
+  <div class="bottom-nav">
+    <button class="nav-btn" onclick="showTab('discover')">
+      <svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Discover</span>
+    </button>
+    <button class="nav-btn active" onclick="showTab('search-screen')">
+      <svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <span>Search</span>
+    </button>
+    <button class="nav-btn nav-badge" onclick="showTab('messages-screen')">
+      <svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+      <div class="nav-dot"></div>
+      <span>Chats</span>
+    </button>
+    <button class="nav-btn" onclick="showTab('profile-screen')">
+      <svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span>Me</span>
+    </button>
+  </div>
+</div>
+
+<!-- MESSAGES -->
+<div class="screen" id="messages-screen">
+  <div class="messages-header">
+    <h2>Messages 💬</h2>
+    <div style="font-size:0.75rem;color:var(--accent)">● Online</div>
+  </div>
+  <div class="messages-list" id="messages-list"></div>
+  <div class="bottom-nav">
+    <button class="nav-btn" onclick="showTab('discover')"><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Discover</span></button>
+    <button class="nav-btn" onclick="showTab('search-screen')"><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>Search</span></button>
+    <button class="nav-btn active nav-badge" onclick="showTab('messages-screen')"><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg><div class="nav-dot"></div><span>Chats</span></button>
+    <button class="nav-btn" onclick="showTab('profile-screen')"><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Me</span></button>
+  </div>
+</div>
+
+<!-- CHAT -->
+<div class="screen" id="chat-screen">
+  <div class="chat-header">
+    <button class="chat-back" onclick="goBack()">←</button>
+    <div class="chat-avatar" id="chat-avatar">😊</div>
+    <div class="chat-user-info">
+      <div class="chat-user-name" id="chat-name">—</div>
+      <div class="chat-user-status" id="chat-status">● Online now</div>
+    </div>
+    <div style="font-size:18px;cursor:pointer">⋯</div>
+  </div>
+  <div class="ai-indicator">🤖 AI-powered — replies feel real</div>
+  <div class="chat-messages" id="chat-messages"></div>
+  <div class="chat-typing" id="chat-typing">
+    <div class="bubble-avatar" id="typing-avatar">😊</div>
+    <div class="typing-dots">
+      <div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>
+    </div>
+  </div>
+  <div class="chat-input-wrap">
+    <input class="chat-input" id="chat-input" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendMsg()"/>
+    <button class="chat-send" onclick="sendMsg()">
+      <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- PROFILE -->
+<div class="screen" id="profile-screen">
+  <div class="profile-hero">
+    <div class="profile-pic-large" id="my-avatar">🧑🏾‍🎓</div>
+    <div class="profile-display-name" id="my-name">Your Name</div>
+    <div class="profile-dept-badge" id="my-dept">Department</div>
+    <div class="profile-stats">
+      <div class="pstat"><div class="pstat-num">0</div><div class="pstat-label">Matches</div></div>
+      <div class="pstat"><div class="pstat-num" id="chat-count">0</div><div class="pstat-label">Chats</div></div>
+      <div class="pstat"><div class="pstat-num">⭐ New</div><div class="pstat-label">Status</div></div>
+    </div>
+  </div>
+  <div class="profile-section">
+    <div class="profile-section-title">My Info</div>
+    <div class="profile-card-inner" id="my-info-card">
+      <div class="profile-info-row"><span class="profile-info-label">Student ID</span><span id="my-sid">—</span></div>
+      <div class="profile-info-row"><span class="profile-info-label">Phone</span><span id="my-phone">—</span></div>
+      <div class="profile-info-row"><span class="profile-info-label">Department</span><span id="my-dept2">—</span></div>
+      <div class="profile-info-row"><span class="profile-info-label">Year</span><span id="my-year">—</span></div>
+    </div>
+    <div class="profile-section-title" style="margin-top:16px">Settings</div>
+    <div class="profile-card-inner">
+      <div class="profile-info-row"><span class="profile-info-label">Notifications</span><span style="color:var(--accent)">On</span></div>
+      <div class="profile-info-row"><span class="profile-info-label">Profile Visible</span><span style="color:var(--accent)">On</span></div>
+      <div class="profile-info-row"><span class="profile-info-label">Show Online Status</span><span style="color:var(--accent)">On</span></div>
+    </div>
+    <button class="logout-btn" onclick="doLogout()">Sign Out</button>
+  </div>
+  <div class="bottom-nav">
+    <button class="nav-btn" onclick="showTab('discover')"><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg><span>Discover</span></button>
+    <button class="nav-btn" onclick="showTab('search-screen')"><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span>Search</span></button>
+    <button class="nav-btn nav-badge" onclick="showTab('messages-screen')"><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg><div class="nav-dot"></div><span>Chats</span></button>
+    <button class="nav-btn active" onclick="showTab('profile-screen')"><svg viewBox="0 0 24 24" style="width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>Me</span></button>
+  </div>
+</div>
+
+</div>
+
+<script>
+const students=[
+  {id:"10458321",name:"Akosua Mensah",age:21,dept:"Computer Science",year:"Level 300",emoji:"👩🏾‍💻",bio:"CS nerd who loves afrobeats and jollof debates 🍚",tags:["Tech","Music","Foodie"],online:true,msgs:["Hey! I saw your profile and thought we'd vibe well 😊","Are you coming to the SRC social this Friday?"]},
+  {id:"10389241",name:"Kwame Asante",age:23,dept:"Law",year:"Level 400",emoji:"👨🏿‍⚖️",bio:"Future barrister. Highlife enthusiast. Coffee is life.",tags:["Law","Music","Coffee"],online:true,msgs:["Hello! I noticed we're both in Legon. Small world 😄","What faculty are you in?"]},
+  {id:"10512876",name:"Abena Ofori",age:20,dept:"Medicine & Dentistry",year:"Level 200",emoji:"👩🏽‍⚕️",bio:"Pre-med but make it fun. I love hiking and cooking Ghanaian food.",tags:["Gym","Foodie","Nature"],online:false,msgs:["Hi there 💚 I'm Abena. How are you finding campus life?"]},
+  {id:"10421034",name:"Kofi Darko",age:22,dept:"Business Administration",year:"Level 300",emoji:"👨🏾‍💼",bio:"Entrepreneur in the making. United fan. Suame Magazine dreamer.",tags:["Business","Sports","Travel"],online:true,msgs:["Yo! Saw you on here. What programme are you doing?","We should link up at the main library sometime"]},
+  {id:"10499167",name:"Efua Boateng",age:21,dept:"Fine Arts",year:"Level 300",emoji:"👩🏾‍🎨",bio:"Artist. Poet. Dreamer. I paint emotions and speak in metaphors.",tags:["Art","Reading","Photography"],online:true,msgs:["Your profile caught my eye 🎨 I love meeting interesting people"]},
+  {id:"10338902",name:"Yaw Osei",age:24,dept:"Engineering",year:"Level 400",emoji:"👨🏿‍🔧",bio:"Final year mech eng. Weekend footballer. I cook a mean kontomire stew.",tags:["Sports","Gym","Foodie"],online:false,msgs:["Hey! Engineering life is tough but we manage 😅","Hope you're having a good semester"]},
+  {id:"10467231",name:"Maame Ama Sarpong",age:20,dept:"Psychology",year:"Level 200",emoji:"👩🏾‍🏫",bio:"I study minds but somehow can't understand myself 😂 Lover of Afrobeats.",tags:["Reading","Dancing","Music"],online:true,msgs:["Hello 💫 Psychology student here. What brings you to UG Hub?"]},
+  {id:"10502841",name:"Nii Armah Lartey",age:22,dept:"Economics",year:"Level 300",emoji:"👨🏾‍📊",bio:"Numbers guy by day, DJ by night. Tema born. Legon bred.",tags:["Music","Gaming","Sports"],online:true,msgs:["Eiii! Nice to meet you on here 🙌 Where do you live on campus?"]}
+];
+
+let currentUser=null,activeChat=null,chatHistory={},prevScreen='discover';
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const s=document.getElementById(id);if(s)s.classList.add('active');
+}
+function showTab(id){
+  if(id!=='chat-screen')prevScreen=id;
+  showScreen(id);
+}
+function goBack(){showScreen(prevScreen||'messages-screen')}
+
+function showToast(msg,dur=2500){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),dur);
+}
+
+function switchTab(tab){
+  document.querySelectorAll('.auth-tab').forEach((t,i)=>t.classList.toggle('active',i===(tab==='login'?0:1)));
+  document.getElementById('login-section').classList.toggle('active',tab==='login');
+  document.getElementById('register-section').classList.toggle('active',tab==='register');
+}
+
+function toggleInterest(el){el.classList.toggle('selected')}
+function simulatePhoto(){
+  document.getElementById('upload-icon').textContent='✅';
+  document.getElementById('upload-text').textContent='Photo added!';
+  showToast('Profile photo selected ✅');
+}
+
+function doLogin(){
+  const id=document.getElementById('login-id').value.trim();
+  const ph=document.getElementById('login-phone').value.trim();
+  if(!id||!ph){showToast('Please enter your Student ID and phone');return;}
+  const found=students.find(s=>s.id===id)||null;
+  if(found){currentUser={...found,phone:ph};launchApp();}
+  else{
+    currentUser={id,name:"Student User",dept:"Your Department",year:"Level 300",emoji:"🧑🏾‍🎓",phone:ph,bio:"UG Hub member",tags:[]};
+    launchApp();
+  }
+}
+
+function doRegister(){
+  const fname=document.getElementById('reg-fname').value.trim();
+  const lname=document.getElementById('reg-lname').value.trim();
+  const sid=document.getElementById('reg-id').value.trim();
+  const ph=document.getElementById('reg-phone').value.trim();
+  const dept=document.getElementById('reg-dept').value;
+  if(!fname||!sid||!ph||!dept){showToast('Please fill in all required fields ⚠️');return;}
+  currentUser={id:sid,name:`${fname} ${lname}`,dept,year:document.getElementById('reg-year').value,emoji:'🧑🏾‍🎓',phone:ph,bio:document.getElementById('reg-bio').value||'UG Hub member',tags:[]};
+  showToast(`Welcome to UG Hub, ${fname}! 🎉`);
+  setTimeout(launchApp,800);
+}
+
+function launchApp(){
+  document.getElementById('my-name').textContent=currentUser.name;
+  document.getElementById('my-dept').textContent=currentUser.dept;
+  document.getElementById('my-dept2').textContent=currentUser.dept;
+  document.getElementById('my-sid').textContent=currentUser.id;
+  document.getElementById('my-phone').textContent=currentUser.phone;
+  document.getElementById('my-year').textContent=currentUser.year;
+  buildDiscover();buildMessages();
+  showScreen('discover');
+}
+
+function buildDiscover(){
+  const stack=document.getElementById('card-stack');
+  stack.innerHTML=students.slice(0,5).map(s=>`
+    <div class="profile-card">
+      <div class="profile-card-img">${s.emoji}</div>
+      <div class="profile-card-body">
+        <div class="profile-card-top">
+          <div>
+            <div class="profile-card-name">${s.name}, ${s.age}</div>
+            ${s.online?'<div style="display:flex;align-items:center;gap:5px;margin-top:2px"><div class="online-dot"></div><span style="font-size:0.7rem;color:#00e676">Online</span></div>':''}
+          </div>
+        </div>
+        <div class="profile-card-dept">🎓 ${s.dept} · ${s.year}</div>
+        <div class="profile-card-bio">${s.bio}</div>
+        <div class="profile-card-tags">${s.tags.map(t=>`<span class="profile-tag">${t}</span>`).join('')}</div>
+        <div class="profile-card-actions">
+          <button class="action-btn btn-like" onclick="likePerson('${s.name}')">💚 Like</button>
+          <button class="action-btn btn-chat" onclick="openChatWith('${s.id}')">💬 Message</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function buildMessages(){
+  const list=document.getElementById('messages-list');
+  const convos=students.slice(0,4);
+  list.innerHTML=convos.map(s=>`
+    <div class="message-row" onclick="openChatWith('${s.id}')">
+      <div class="msg-avatar">${s.emoji}${s.online?'<div class="online-dot" style="position:absolute;bottom:0;right:0;width:10px;height:10px;background:#00e676;border-radius:50%;border:2px solid var(--bg)"></div>':''}</div>
+      <div class="msg-info">
+        <div class="msg-top">
+          <div class="msg-name">${s.name}</div>
+          <div class="msg-time">now</div>
+        </div>
+        <div class="msg-preview">${s.msgs[0]}</div>
+      </div>
+      ${s.online?'<div class="msg-unread">1</div>':''}
+    </div>
+  `).join('');
+  document.getElementById('chat-count').textContent=convos.length;
+}
+
+function doSearch(q){
+  const res=document.getElementById('search-results');
+  if(!q.trim()){res.innerHTML='<p style="text-align:center;color:var(--muted);font-size:0.85rem;padding:32px 0">Start typing to find UG students by name ✨</p>';return;}
+  const matches=students.filter(s=>s.name.toLowerCase().includes(q.toLowerCase())||s.dept.toLowerCase().includes(q.toLowerCase()));
+  if(!matches.length){res.innerHTML='<p style="text-align:center;color:var(--muted);font-size:0.85rem;padding:32px 0">No students found for "'+q+'"</p>';return;}
+  res.innerHTML=matches.map(s=>`
+    <div class="search-result-item">
+      <div class="result-avatar">${s.emoji}${s.online?'<div style="position:absolute;bottom:0;right:0;width:9px;height:9px;background:#00e676;border-radius:50%;border:2px solid var(--surface)"></div>':''}</div>
+      <div class="result-info">
+        <div class="result-name">${s.name}</div>
+        <div class="result-dept">${s.dept} · ${s.year}</div>
+        <div class="result-online">${s.online?'● Online now':'○ Offline'}</div>
+      </div>
+      <button class="result-chat-btn" onclick="openChatWith('${s.id}')">Chat</button>
+    </div>
+  `).join('');
+}
+
+function likePerson(name){showToast(`You liked ${name}! 💚 They'll be notified`)}
+
+function openChatWith(sid){
+  const s=students.find(p=>p.id===sid);if(!s)return;
+  activeChat=s;
+  document.getElementById('chat-name').textContent=s.name;
+  document.getElementById('chat-avatar').textContent=s.emoji;
+  document.getElementById('typing-avatar').textContent=s.emoji;
+  document.getElementById('chat-status').textContent=s.online?'● Online now':'○ Last seen recently';
+  if(!chatHistory[sid]){
+    chatHistory[sid]=[{from:'them',text:s.msgs[0],time:now()}];
+    if(s.msgs[1])chatHistory[sid].push({from:'them',text:s.msgs[1],time:now()});
+  }
+  renderMessages(sid);
+  prevScreen='messages-screen';
+  showScreen('chat-screen');
+  setTimeout(()=>{const msgs=document.getElementById('chat-messages');msgs.scrollTop=msgs.scrollHeight;},100);
+}
+
+function now(){
+  const d=new Date();return d.getHours()+':'+(d.getMinutes()<10?'0':'')+d.getMinutes();
+}
+
+function renderMessages(sid){
+  const container=document.getElementById('chat-messages');
+  const msgs=chatHistory[sid]||[];
+  container.innerHTML=msgs.map(m=>`
+    <div class="chat-bubble-wrap ${m.from==='me'?'me':''}">
+      ${m.from!=='me'?`<div class="bubble-avatar">${activeChat.emoji}</div>`:''}
+      <div>
+        <div class="chat-bubble ${m.from==='me'?'me':'them'}">${m.text}</div>
+        <div class="bubble-time ${m.from!=='me'?'left':''}">${m.time}</div>
+      </div>
+    </div>
+  `).join('');
+  container.scrollTop=container.scrollHeight;
+}
+
+async function sendMsg(){
+  const inp=document.getElementById('chat-input');
+  const txt=inp.value.trim();if(!txt||!activeChat)return;
+  inp.value='';
+  const sid=activeChat.id;
+  if(!chatHistory[sid])chatHistory[sid]=[];
+  chatHistory[sid].push({from:'me',text:txt,time:now()});
+  renderMessages(sid);
+  const typing=document.getElementById('chat-typing');
+  typing.classList.add('show');
+  try{
+    const sysPrompt=`You are ${activeChat.name}, a University of Ghana student studying ${activeChat.dept} in ${activeChat.year}. Your bio: "${activeChat.bio}". You're chatting on UG Hub, a campus dating/social app. You are ${activeChat.online?'online right now':'currently offline but just came online'}. Reply naturally, casually and warmly like a Ghanaian student would — short replies (1-2 sentences max), friendly, maybe use occasional Ghanaian expressions. Don't sound like an AI. You're interested in getting to know this person.`;
+    const history=chatHistory[sid].map(m=>({role:m.from==='me'?'user':'assistant',content:m.text}));
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:120,system:sysPrompt,messages:history})
+    });
+    const data=await resp.json();
+    const reply=data.content?.[0]?.text||'Haha nice! 😄';
+    typing.classList.remove('show');
+    chatHistory[sid].push({from:'them',text:reply,time:now()});
+    renderMessages(sid);
+    buildMessages();
+  }catch(e){
+    typing.classList.remove('show');
+    const fallbacks=["Haha 😄 That's interesting!","Ei, tell me more about that!","Aswear! I was thinking the same thing 😅","Okay okay I see you 👀","Lol! You're funny 😂"];
+    chatHistory[sid].push({from:'them',text:fallbacks[Math.floor(Math.random()*fallbacks.length)],time:now()});
+    renderMessages(sid);
+  }
+}
+
+function doLogout(){currentUser=null;showScreen('auth')}
+
+// Boot
+setTimeout(()=>showScreen('auth'),2200);
+</script>
+</body>
+</html>

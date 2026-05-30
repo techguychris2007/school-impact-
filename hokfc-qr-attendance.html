@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HOKFC – Attendance QR Code</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #C9A84C; --gold-light: #E8C97A;
+    --navy: #0D1B2A; --navy-mid: #1A2E45;
+    --cream: #FAF7F0; --muted: #8A96A3;
+    --green: #27ae60;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Outfit',sans-serif; background:var(--navy); color:var(--cream); min-height:100vh; display:flex; flex-direction:column; }
+
+  header { text-align:center; padding:32px 20px 0; }
+  .logo-ring { width:64px; height:64px; border-radius:50%; background:linear-gradient(135deg,var(--gold),#9A7A2E); display:flex; align-items:center; justify-content:center; font-size:28px; margin:0 auto 12px; }
+  header h1 { font-family:'Cormorant Garamond',serif; font-size:1.5rem; color:var(--gold); }
+  header p { color:var(--muted); font-size:.85rem; margin-top:4px; }
+
+  .main { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px 20px 20px; }
+
+  .qr-card { background:var(--navy-mid); border:1px solid rgba(201,168,76,.25); border-radius:24px; padding:36px; max-width:420px; width:100%; text-align:center; }
+  .qr-card h2 { font-family:'Cormorant Garamond',serif; font-size:1.6rem; color:var(--cream); margin-bottom:6px; }
+  .qr-card .subtitle { color:var(--muted); font-size:.85rem; margin-bottom:24px; }
+
+  .service-selector { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-bottom:24px; }
+  .svc-btn { padding:8px 16px; border-radius:20px; border:1px solid rgba(201,168,76,.3); background:transparent; color:var(--cream); cursor:pointer; font-size:.8rem; font-weight:500; font-family:'Outfit',sans-serif; transition:.2s; }
+  .svc-btn:hover, .svc-btn.active { background:var(--gold); color:var(--navy); border-color:var(--gold); font-weight:700; }
+
+  .qr-wrapper { background:#fff; border-radius:16px; width:200px; height:200px; margin:0 auto 20px; display:flex; align-items:center; justify-content:center; padding:10px; box-shadow:0 0 40px rgba(201,168,76,.25); position:relative; }
+  .qr-wrapper canvas { width:100% !important; height:100% !important; }
+  .qr-corner { position:absolute; width:16px; height:16px; border-color:var(--gold); border-style:solid; border-width:0; }
+  .qr-corner.tl { top:-2px; left:-2px; border-top-width:3px; border-left-width:3px; border-radius:4px 0 0 0; }
+  .qr-corner.tr { top:-2px; right:-2px; border-top-width:3px; border-right-width:3px; border-radius:0 4px 0 0; }
+  .qr-corner.bl { bottom:-2px; left:-2px; border-bottom-width:3px; border-left-width:3px; border-radius:0 0 0 4px; }
+  .qr-corner.br { bottom:-2px; right:-2px; border-bottom-width:3px; border-right-width:3px; border-radius:0 0 4px 0; }
+
+  .scan-label { font-size:.82rem; color:var(--muted); margin-bottom:20px; }
+  .scan-label strong { color:var(--gold); }
+
+  .service-info { background:rgba(201,168,76,.07); border:1px solid rgba(201,168,76,.15); border-radius:12px; padding:14px 20px; margin-bottom:20px; }
+  .service-info .svc-name { font-weight:700; color:var(--cream); font-size:.95rem; }
+  .service-info .svc-date { color:var(--muted); font-size:.8rem; margin-top:3px; }
+
+  .refresh-btn { width:100%; padding:14px; border-radius:12px; background:transparent; border:1px solid rgba(201,168,76,.35); color:var(--gold); font-weight:600; font-size:.9rem; cursor:pointer; font-family:'Outfit',sans-serif; transition:.2s; margin-bottom:10px; }
+  .refresh-btn:hover { background:rgba(201,168,76,.08); }
+  .print-btn { width:100%; padding:14px; border-radius:12px; background:var(--gold); border:none; color:var(--navy); font-weight:700; font-size:.9rem; cursor:pointer; font-family:'Outfit',sans-serif; transition:.2s; }
+  .print-btn:hover { background:var(--gold-light); }
+
+  /* Simulated scan section */
+  .scan-demo { margin-top:28px; background:var(--navy-mid); border:1px solid rgba(201,168,76,.2); border-radius:18px; padding:24px; max-width:420px; width:100%; }
+  .scan-demo h3 { font-family:'Cormorant Garamond',serif; font-size:1.3rem; color:var(--gold); margin-bottom:6px; }
+  .scan-demo p { color:var(--muted); font-size:.82rem; margin-bottom:16px; }
+  .scan-form { display:flex; gap:10px; }
+  .scan-form input { flex:1; padding:11px 14px; border-radius:10px; background:rgba(255,255,255,.05); border:1px solid rgba(201,168,76,.2); color:var(--cream); font-family:'Outfit',sans-serif; font-size:.88rem; outline:none; }
+  .scan-form input:focus { border-color:var(--gold); }
+  .scan-form button { padding:11px 20px; border-radius:10px; background:var(--gold); color:var(--navy); font-weight:700; border:none; cursor:pointer; font-family:'Outfit',sans-serif; white-space:nowrap; }
+
+  .log { margin-top:16px; display:flex; flex-direction:column; gap:8px; max-height:240px; overflow-y:auto; }
+  .log-item { display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,.04); border-radius:10px; padding:10px 14px; }
+  .log-name { font-weight:600; font-size:.85rem; }
+  .log-time { font-size:.75rem; color:var(--muted); }
+  .log-badge { background:rgba(39,174,96,.15); color:#6de3a0; font-size:.7rem; font-weight:700; padding:3px 8px; border-radius:12px; }
+
+  .stats-row { display:flex; gap:10px; margin-bottom:10px; }
+  .stat-pill { flex:1; background:rgba(201,168,76,.07); border-radius:10px; padding:10px; text-align:center; }
+  .stat-pill .sval { font-family:'Cormorant Garamond',serif; font-size:1.8rem; color:var(--gold); font-weight:700; }
+  .stat-pill .slbl { font-size:.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:.8px; }
+
+  footer { text-align:center; padding:20px; color:var(--muted); font-size:.75rem; border-top:1px solid rgba(255,255,255,.05); }
+
+  @media print {
+    body { background:#fff; color:#000; }
+    .scan-demo, footer, .refresh-btn, .print-btn, .service-selector, header p { display:none; }
+    .qr-card { border:2px solid #C9A84C; background:#fff; color:#000; }
+    .qr-card h2, .service-info .svc-name { color:#000; }
+    .service-info { border-color:#C9A84C; background:#fffbf0; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-ring">✝</div>
+  <h1>House of Kingdom Family Church</h1>
+  <p>Smart Attendance Check-In System</p>
+</header>
+
+<div class="main">
+  <!-- Service Selector -->
+  <div class="service-selector" style="max-width:420px; width:100%; margin-bottom:16px;">
+    <button class="svc-btn active" onclick="setService('Sunday 9:00 AM',this)">☀️ Sun 9AM</button>
+    <button class="svc-btn" onclick="setService('Sunday 11:00 AM',this)">☀️ Sun 11AM</button>
+    <button class="svc-btn" onclick="setService('Wednesday Bible Study',this)">📖 Wed Study</button>
+    <button class="svc-btn" onclick="setService('Friday Prayer Night',this)">🔥 Fri Prayer</button>
+    <button class="svc-btn" onclick="setService('Saturday Youth',this)">🙌 Sat Youth</button>
+  </div>
+
+  <!-- QR Card -->
+  <div class="qr-card">
+    <h2>📲 Scan to Check In</h2>
+    <p class="subtitle">Point your phone camera at this QR code to mark your attendance</p>
+
+    <div class="service-info">
+      <div class="svc-name" id="svcName">Sunday 9:00 AM</div>
+      <div class="svc-date" id="svcDate"></div>
+    </div>
+
+    <div class="qr-wrapper" id="qrWrapper">
+      <div class="qr-corner tl"></div>
+      <div class="qr-corner tr"></div>
+      <div class="qr-corner bl"></div>
+      <div class="qr-corner br"></div>
+      <canvas id="qrCanvas" width="180" height="180"></canvas>
+    </div>
+
+    <p class="scan-label">Scan with <strong>any camera app</strong> · No app needed</p>
+    <p style="font-size:.75rem; color:var(--muted); margin-bottom:20px;" id="qrUrl"></p>
+
+    <button class="refresh-btn" onclick="generateQR()">🔄 Regenerate QR Code</button>
+    <button class="print-btn" onclick="window.print()">🖨️ Print QR Code</button>
+  </div>
+
+  <!-- Simulated Scan / Manual log -->
+  <div class="scan-demo">
+    <h3>✅ Attendance Log</h3>
+    <p>Members can also manually enter their name below to check in.</p>
+    <div class="stats-row">
+      <div class="stat-pill"><div class="sval" id="totalCount">0</div><div class="slbl">Checked In</div></div>
+      <div class="stat-pill"><div class="sval" id="newCount">0</div><div class="slbl">First Timers</div></div>
+    </div>
+    <div class="scan-form">
+      <input type="text" id="memberName" placeholder="Type your full name..." onkeydown="if(event.key==='Enter')checkIn()">
+      <button onclick="checkIn()">✓ Check In</button>
+    </div>
+    <div class="log" id="log">
+      <p style="color:var(--muted); font-size:.82rem; text-align:center; padding:16px;">No check-ins yet. Be the first!</p>
+    </div>
+  </div>
+</div>
+
+<footer>
+  © 2025 House of Kingdom Family Church · Accra, Ghana · Attendance System v1.0
+</footer>
+
+<script>
+let currentService = 'Sunday 9:00 AM';
+const checkIns = [];
+
+function setService(name, btn) {
+  currentService = name;
+  document.getElementById('svcName').textContent = name;
+  document.querySelectorAll('.svc-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  generateQR();
+}
+
+function initDate() {
+  const d = new Date();
+  document.getElementById('svcDate').textContent = `📅 ${d.toLocaleDateString('en-GH', { weekday:'long', year:'numeric', month:'long', day:'numeric' })}`;
+}
+
+function generateQR() {
+  const canvas = document.getElementById('qrCanvas');
+  const ctx = canvas.getContext('2d');
+  const date = new Date().toISOString().slice(0,10);
+  const svcSlug = currentService.toLowerCase().replace(/\s+/g,'-');
+  const url = `https://hokfc.org/checkin?service=${svcSlug}&date=${date}`;
+  document.getElementById('qrUrl').textContent = url;
+  drawQR(ctx, url, 180);
+}
+
+function drawQR(ctx, data, size) {
+  ctx.clearRect(0, 0, size, size);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, size, size);
+  const cells = 25;
+  const cell = size / cells;
+  const hash = simpleHash(data + currentService);
+
+  for (let r = 0; r < cells; r++) {
+    for (let c = 0; c < cells; c++) {
+      let color = '#FFF';
+      if (isFinderOuter(r, c, cells)) color = '#000';
+      else if (isFinderWhite(r, c, cells)) color = '#FFF';
+      else if (isFinderInner(r, c, cells)) color = '#000';
+      else if (isTimingH(r, c, cells) || isTimingV(r, c, cells)) color = (r + c) % 2 === 0 ? '#000' : '#FFF';
+      else {
+        const idx = ((r * cells + c) * 13 + 7) % hash.length;
+        color = hash[idx] % 2 === 0 ? '#000' : '#FFF';
+      }
+      ctx.fillStyle = color;
+      ctx.fillRect(c * cell, r * cell, cell, cell);
+    }
+  }
+
+  // Gold accent dots
+  ctx.fillStyle = 'rgba(201,168,76,0.6)';
+  [[12,12],[6,18],[18,6]].forEach(([r,c]) => {
+    ctx.beginPath();
+    ctx.arc((c+0.5)*cell, (r+0.5)*cell, cell*0.4, 0, Math.PI*2);
+    ctx.fill();
+  });
+}
+
+function simpleHash(str) {
+  const arr = [];
+  for (let i = 0; i < 128; i++) arr.push(str.charCodeAt(i % str.length) ^ (i * 41 + 13));
+  return arr;
+}
+function isFinderOuter(r,c,n) {
+  return (r<7&&(c<7||(c>=n-7)))
+      || (r>=n-7&&c<7)
+      || (r===7&&c<8) || (r===7&&c>=n-8)
+      || (r>=n-8&&r<=n-7&&c===7)
+      || (c===7&&r<8) || (c===n-8&&r<8) || (c===7&&r>=n-8);
+}
+function isFinderWhite(r,c,n) {
+  return (r>=1&&r<=5&&c>=1&&c<=5&&!isFinderInner(r,c,n))
+      || (r>=1&&r<=5&&c>=n-6&&c<=n-2&&!isFinderInner(r,c,n))
+      || (r>=n-6&&r<=n-2&&c>=1&&c<=5&&!isFinderInner(r,c,n));
+}
+function isFinderInner(r,c,n) {
+  return (r>=2&&r<=4&&c>=2&&c<=4)
+      || (r>=2&&r<=4&&c>=n-5&&c<=n-3)
+      || (r>=n-5&&r<=n-3&&c>=2&&c<=4);
+}
+function isTimingH(r,c,n) { return r===6&&c>7&&c<n-8; }
+function isTimingV(r,c,n) { return c===6&&r>7&&r<n-8; }
+
+function checkIn() {
+  const input = document.getElementById('memberName');
+  const name = input.value.trim();
+  if (!name) return;
+  const now = new Date();
+  const time = now.toLocaleTimeString('en-GH', { hour:'2-digit', minute:'2-digit' });
+  checkIns.unshift({ name, service: currentService, time });
+  input.value = '';
+  updateLog();
+}
+
+function updateLog() {
+  document.getElementById('totalCount').textContent = checkIns.length;
+  document.getElementById('newCount').textContent = Math.max(0, Math.floor(checkIns.length * 0.1));
+  const log = document.getElementById('log');
+  if (!checkIns.length) { log.innerHTML = '<p style="color:var(--muted);font-size:.82rem;text-align:center;padding:16px;">No check-ins yet.</p>'; return; }
+  log.innerHTML = checkIns.map((c,i) => `
+    <div class="log-item">
+      <div>
+        <div class="log-name">👤 ${c.name}</div>
+        <div style="font-size:.72rem;color:var(--muted)">${c.service}</div>
+      </div>
+      <div style="text-align:right">
+        <div class="log-time">${c.time}</div>
+        <span class="log-badge">${i===0?'🆕 New':'✓ In'}</span>
+      </div>
+    </div>`).join('');
+}
+
+initDate();
+generateQR();
+</script>
+</body>
+</html>

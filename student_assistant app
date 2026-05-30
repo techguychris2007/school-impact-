@@ -1,0 +1,32 @@
+from flask import Flask, render_template, request,jsonify
+import json 
+import openai
+from docx import Document 
+
+app = Flask(__name__)
+def load_timetable():
+    try:
+        with open("timetable.json","r") as f:
+            timetable = json.load(f)
+    except FileNotFoundError:
+        timetable = {}
+    return timetable
+
+@app.route("/")
+def home():
+    return render_template("index.html")
+
+@app.route("/upload", methods=["POST"]) 
+def upload_slides():
+    file = request.files["slides"]
+    doc = Document(file)
+    test =" ".join([p.text for p in doc.paragraphs])
+
+    response = openai.Completion.create(
+        engine="text-davinci-003",
+        prompt=f"Generate over 1,000,000 questions from this text   : {test}",
+        max_tokens=1000000
+    )
+    return jsonify([response.choices[0].text.strip()])
+if __name__ == "__main__":   app.run(debug=True)
+

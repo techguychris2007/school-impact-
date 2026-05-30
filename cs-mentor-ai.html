@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CS Mentor AI - Academic Coach</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0a0e12; color: #e6edf3; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- Load React and dependencies from CDN -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+    
+    // Simple icon components using Unicode/Emoji
+    const Icons = {
+      Brain: () => <span>🧠</span>,
+      Code2: () => <span>💻</span>,
+      Calendar: () => <span>📅</span>,
+      Target: () => <span>🎯</span>,
+      TrendingUp: () => <span>📈</span>,
+      Sparkles: () => <span>✨</span>,
+      Play: () => <span>▶️</span>,
+      Pause: () => <span>⏸️</span>,
+      RotateCcw: () => <span>🔄</span>,
+      Plus: () => <span>➕</span>,
+      Check: () => <span>✓</span>,
+      X: () => <span>✕</span>,
+      ChevronRight: () => <span>›</span>,
+      Flame: () => <span>🔥</span>,
+      Clock: () => <span>🕐</span>,
+      Award: () => <span>🏆</span>,
+      Zap: () => <span>⚡</span>,
+      BookOpen: () => <span>📖</span>,
+      Terminal: () => <span>⌨️</span>,
+      AlertCircle: () => <span>⚠️</span>,
+      Loader2: () => <span>⏳</span>,
+      Send: () => <span>📤</span>,
+      Trash2: () => <span>🗑️</span>,
+      BarChart3: () => <span>📊</span>,
+      ArrowRight: () => <span>→</span>,
+      GraduationCap: () => <span>🎓</span>,
+      Lightbulb: () => <span>💡</span>,
+      Activity: () => <span>⚙️</span>,
+      Coffee: () => <span>☕</span>,
+    };
+    
+    const { Brain, Code2, Calendar, Target, TrendingUp, Sparkles,
+      Play, Pause, RotateCcw, Plus, Check, X, ChevronRight,
+      Flame, Clock, Award, Zap, BookOpen, Terminal,
+      AlertCircle, Loader2, Send, Trash2, BarChart3, ArrowRight,
+      GraduationCap, Lightbulb, Activity, Coffee } = Icons;
+
+    // ============ STORAGE HELPERS ============
+    const storage = {
+      async get(key, fallback) {
+        try {
+          const item = localStorage.getItem(key);
+          return item ? JSON.parse(item) : fallback;
+        } catch { return fallback; }
+      },
+      async set(key, value) {
+        try { localStorage.setItem(key, JSON.stringify(value)); }
+        catch (e) { console.error('Storage failed', e); }
+      },
+    };
+
+    // ============ OPENAI API / DEMO MODE ============
+    async function askClaude(prompt, systemPrompt = '', model = 'gpt-4o-mini') {
+      const apiKey = localStorage.getItem('openai_api_key');
+      
+      // Demo mode - generate sample responses without API
+      const demoResponses = {
+        'DSA roadmap': '**Phase 1: Fundamentals** (2 weeks)\n- Arrays & Linked Lists\n- Stacks & Queues\n- Hash Tables\n\n**Phase 2: Intermediate** (3 weeks)\n- Trees & Graphs\n- Sorting & Searching\n- Dynamic Programming\n\n**Phase 3: Advanced** (2 weeks)\n- Advanced Graph Algorithms\n- Segment Trees\n- Practice problems',
+        'databases': '**Start with basics:**\n- SQL syntax & queries\n- Database design (ER diagrams)\n- Normalization (1NF, 2NF, 3NF)\n\n**Then practice:**\n- Write 10 queries daily\n- Design 3 schemas\n- Learn indexing strategies',
+        'Big-O': '**Time Complexity:**\n- O(1) - constant, best case\n- O(n) - linear, loop through all\n- O(n²) - quadratic, nested loops\n- O(log n) - binary search\n- O(n log n) - merge sort\n\n**Space Complexity:** How much memory your algorithm uses.',
+        'implementation': 'Good approach:\n- Start with pseudocode\n- Code step-by-step\n- Test with small examples\n- Debug systematically\n- Optimize after it works',
+        'default': 'Great question! Here are some tips:\n- Break problems into smaller parts\n- Code incrementally\n- Test frequently\n- Review similar problems\n- Practice regularly'
+      };
+      
+      // Find matching demo response
+      let response = demoResponses['default'];
+      for (let key in demoResponses) {
+        if (prompt.toLowerCase().includes(key.toLowerCase())) {
+          response = demoResponses[key];
+          break;
+        }
+      }
+      
+      // Simulate API delay
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      // If real API key exists, try to use it
+      if (apiKey) {
+        try {
+          const messages = [];
+          if (systemPrompt) {
+            messages.push({ role: 'system', content: systemPrompt });
+          }
+          messages.push({ role: 'user', content: prompt });
+
+          const res = await fetch('https://api.openai.com/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${apiKey}`,
+            },
+            body: JSON.stringify({
+              model,
+              messages,
+              max_tokens: 1000,
+              temperature: 0.7,
+            }),
+          });
+          const data = await res.json();
+          if (res.ok && data.choices?.[0]?.message?.content) {
+            return data.choices[0].message.content;
+          }
+        } catch (e) {
+          // Fall back to demo mode if API fails
+        }
+      }
+      
+      return response;
+    }
+
+    // ============ DESIGN TOKENS ============
+    const C = {
+      bg: '#0a0e12',
+      panel: '#10161d',
+      panel2: '#161e27',
+      border: '#1f2a36',
+      borderLight: '#2a3947',
+      text: '#e6edf3',
+      textDim: '#8b98a8',
+      textMute: '#5a6776',
+      accent: '#7dd3a0',
+      accent2: '#f5b961',
+      accent3: '#a78bfa',
+      danger: '#f47174',
+      info: '#5eafe0',
+    };
+
+    // ============ MAIN APP ============
+    function App() {
+      const [tab, setTab] = useState('dashboard');
+      const [loaded, setLoaded] = useState(false);
+      const [profile, setProfile] = useState(null);
+      const [topics, setTopics] = useState([]);
+      const [tasks, setTasks] = useState([]);
+      const [schedule, setSchedule] = useState([]);
+      const [focusLog, setFocusLog] = useState([]);
+      const [problemsSolved, setProblemsSolved] = useState(0);
+      const [studyMinutes, setStudyMinutes] = useState(0);
+      const [showSettings, setShowSettings] = useState(false);
+      const [apiKey, setApiKey] = useState('');
+
+      useEffect(() => {
+        (async () => {
+          const p = await storage.get('profile', {
+            name: '', level: 'intermediate', languages: ['Python'],
+            streak: 0, lastActive: null,
+          });
+          setProfile(p);
+          setTopics(await storage.get('topics', defaultTopics));
+          setTasks(await storage.get('tasks', []));
+          setSchedule(await storage.get('schedule', []));
+          setFocusLog(await storage.get('focusLog', []));
+          setProblemsSolved(await storage.get('problemsSolved', 0));
+          setStudyMinutes(await storage.get('studyMinutes', 0));
+          setApiKey(localStorage.getItem('openai_api_key') || '');
+          setLoaded(true);
+        })();
+      }, []);
+
+      useEffect(() => { if (loaded) storage.set('profile', profile); }, [profile, loaded]);
+      useEffect(() => { if (loaded) storage.set('topics', topics); }, [topics, loaded]);
+      useEffect(() => { if (loaded) storage.set('tasks', tasks); }, [tasks, loaded]);
+      useEffect(() => { if (loaded) storage.set('schedule', schedule); }, [schedule, loaded]);
+      useEffect(() => { if (loaded) storage.set('focusLog', focusLog); }, [focusLog, loaded]);
+      useEffect(() => { if (loaded) storage.set('problemsSolved', problemsSolved); }, [problemsSolved, loaded]);
+      useEffect(() => { if (loaded) storage.set('studyMinutes', studyMinutes); }, [studyMinutes, loaded]);
+
+      if (!loaded) {
+        return (
+          <div style={{
+            minHeight: '100vh', background: C.bg, color: C.text,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace'
+          }}>
+            <div style={{ textAlign: 'center' }}>
+              <Loader2 size={32} className="spin" style={{ color: C.accent }} />
+              <div style={{ marginTop: 12, color: C.textDim, fontSize: 13 }}>initializing mentor…</div>
+            </div>
+            <style>{`.spin{animation:s 1s linear infinite}@keyframes s{to{transform:rotate(360deg)}}`}</style>
+          </div>
+        );
+      }
+
+      if (!profile.name) return <Onboarding setProfile={setProfile} />;
+
+      if (showSettings) {
+        return <Settings apiKey={apiKey} setApiKey={setApiKey} onClose={() => setShowSettings(false)} />;
+      }
+
+      const ctx = {
+        profile, setProfile, topics, setTopics, tasks, setTasks,
+        schedule, setSchedule, focusLog, setFocusLog,
+        problemsSolved, setProblemsSolved, studyMinutes, setStudyMinutes,
+      };
+
+      const tabs = [
+        { id: 'dashboard', label: 'Dashboard', icon: BarChart3 },
+        { id: 'coach', label: 'AI Coach', icon: Brain },
+        { id: 'code', label: 'Code Lab', icon: Code2 },
+        { id: 'schedule', label: 'Schedule', icon: Calendar },
+        { id: 'focus', label: 'Focus', icon: Target },
+        { id: 'topics', label: 'Topics', icon: BookOpen },
+      ];
+
+      return (
+        <div style={{
+          minHeight: '100vh', background: C.bg, color: C.text,
+          fontFamily: '"IBM Plex Sans", -apple-system, system-ui, sans-serif',
+          display: 'flex',
+        }}>
+          <GlobalStyles />
+
+          {/* Sidebar */}
+          <aside style={{
+            width: 240, borderRight: `1px solid ${C.border}`,
+            background: C.panel, display: 'flex', flexDirection: 'column',
+            position: 'sticky', top: 0, height: '100vh',
+          }}>
+            <div style={{ padding: '20px 20px 24px', borderBottom: `1px solid ${C.border}` }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div style={{
+                  width: 32, height: 32, borderRadius: 8,
+                  background: `linear-gradient(135deg, ${C.accent}, ${C.accent3})`,
+                  display: 'grid', placeItems: 'center',
+                }}>
+                  <Terminal size={16} color="#000" strokeWidth={2.5} />
+                </div>
+                <div>
+                  <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: 14, fontWeight: 700, letterSpacing: '-0.01em' }}>
+                    cs.mentor
+                  </div>
+                  <div style={{ fontSize: 10, color: C.textMute, letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+                    v1.0 · ai coach
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <nav style={{ padding: 12, flex: 1 }}>
+              {tabs.map(t => {
+                const active = tab === t.id;
+                const Icon = t.icon;
+                return (
+                  <button key={t.id} onClick={() => setTab(t.id)} style={{
+                    width: '100%', display: 'flex', alignItems: 'center', gap: 12,
+                    padding: '10px 12px', marginBottom: 2, borderRadius: 6,
+                    background: active ? C.panel2 : 'transparent',
+                    border: active ? `1px solid ${C.border}` : '1px solid transparent',
+                    color: active ? C.text : C.textDim,
+                    fontSize: 13, fontWeight: 500, cursor: 'pointer',
+                    transition: 'all 0.15s', textAlign: 'left',
+                  }}
+                    onMouseEnter={e => !active && (e.currentTarget.style.color = C.text)}
+                    onMouseLeave={e => !active && (e.currentTarget.style.color = C.textDim)}
+                  >
+                    <Icon size={15} strokeWidth={active ? 2.2 : 1.8} />
+                    {t.label}
+                    {active && <ChevronRight size={12} style={{ marginLeft: 'auto' }} />}
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div style={{ padding: 16, borderTop: `1px solid ${C.border}` }}>
+              <button onClick={() => setShowSettings(true)} style={{
+                width: '100%', padding: 12, borderRadius: 8, background: C.panel2,
+                border: `1px solid ${C.border}`, color: C.text, cursor: 'pointer',
+                fontSize: 12, fontWeight: 500, marginBottom: 8,
+              }}>⚙️ Settings</button>
+              <div style={{
+                padding: 12, borderRadius: 8, background: C.panel2,
+                border: `1px solid ${C.border}`,
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                  <Flame size={13} color={C.accent2} />
+                  <span style={{ fontSize: 11, color: C.textDim, textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                    streak
+                  </span>
+                </div>
+                <div style={{ fontFamily: 'ui-monospace, monospace', fontSize: 22, fontWeight: 700, color: C.accent2 }}>
+                  {profile.streak} <span style={{ fontSize: 11, color: C.textMute, fontWeight: 400 }}>days</span>
+                </div>
+                <div style={{ fontSize: 11, color: C.textMute, marginTop: 2 }}>{profile.name}</div>
+              </div>
+            </div>
+          </aside>
+
+          {/* Main */}
+          <main style={{ flex: 1, minWidth: 0, overflow: 'auto' }}>
+            <div style={{ maxWidth: 1200, margin: '0 auto', padding: '32px 40px' }}>
+              {tab === 'dashboard' && <Dashboard ctx={ctx} setTab={setTab} />}
+              {tab === 'coach' && <Coach ctx={ctx} />}
+              {tab === 'code' && <CodeLab ctx={ctx} />}
+              {tab === 'schedule' && <Schedule ctx={ctx} />}
+              {tab === 'focus' && <Focus ctx={ctx} />}
+              {tab === 'topics' && <Topics ctx={ctx} />}
+            </div>
+          </main>
+        </div>
+      );
+    }
+
+    // ============ SETTINGS ============
+    function Settings({ apiKey, setApiKey, onClose }) {
+      const [tempKey, setTempKey] = useState(apiKey);
+
+      const save = () => {
+        if (tempKey.trim()) {
+          localStorage.setItem('openai_api_key', tempKey.trim());
+          setApiKey(tempKey.trim());
+        }
+        onClose();
+      };
+
+      return (
+        <div style={{
+          minHeight: '100vh', background: C.bg, color: C.text,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          fontFamily: '"IBM Plex Sans", system-ui, sans-serif', padding: 20,
+        }}>
+          <GlobalStyles />
+          <div style={{
+            maxWidth: 500, width: '100%', background: C.panel,
+            border: `1px solid ${C.border}`, borderRadius: 12, padding: 36,
+          }}>
+            <h1 style={{
+              fontFamily: 'ui-monospace, monospace', fontSize: 22, margin: 0,
+              letterSpacing: '-0.02em', fontWeight: 700, marginBottom: 8,
+            }}>
+              Settings
+            </h1>
+            <p style={{ color: C.textDim, fontSize: 13, margin: '0 0 24px', lineHeight: 1.6 }}>
+              <strong style={{ color: C.accent }}>Demo Mode Active! ✨</strong><br/>
+              The app works perfectly without an API key. Add your OpenAI key (optional) to unlock real AI responses.<br/>
+              Get your key from <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer" style={{ color: C.accent }}>platform.openai.com</a>
+            </p>
+
+            <Label>OpenAI API Key (Optional)</Label>
+            <input
+              type="password" value={tempKey} onChange={e => setTempKey(e.target.value)}
+              placeholder="sk-proj-... (leave empty for demo mode)"
+              style={{
+                width: '100%', padding: '11px 14px', background: C.panel2,
+                border: `1px solid ${C.border}`, borderRadius: 6,
+                color: C.text, fontSize: 13, outline: 'none',
+                fontFamily: 'ui-monospace, monospace', marginBottom: 24,
+              }}
+            />
+
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button onClick={save} style={{
+                flex: 1, padding: '12px', background: C.accent, color: '#000',
+                border: 'none', borderRadius: 8, fontSize: 14, fontWeight: 600,
+                cursor: 'pointer', fontFamily: 'inherit',
+              }}>Save & Close</button>
+              <button onClick={onClose} style={{
+                flex: 1, padding: '12px', background: C.panel2, color: C.text,
+                border: `1px solid ${C.border}`, borderRadius: 8, fontSize: 14,
+                fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
+              }}>Cancel</button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ============ GLOBAL STYLES ============
+    function GlobalStyles() {
+      return (
+        <style>{`
+          * { box-sizing: border-box; }
+          body { margin: 0; }
+          ::-webkit-scrollbar { width: 8px; height: 8px; }
+          ::-webkit-scrollbar-track { background: ${C.bg}; }
+          ::-webkit-scrollbar-thumb { background: ${C.border}; border-radius: 4px; }
+          ::-webkit-scrollbar-thumb:hover { background: ${C.borderLight}; }
+          .spin { animation: spin 1s linear infinite; }
+          @keyframes spin { to { transform: rotate(360deg); } }
+          @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+          .fade-in { animation: fadeIn 0.3s ease-out; }
+          button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+            outline: 2px solid ${C.accent}; outline-offset: 2px;
+          }
+          input, textarea, select {
+            font-family: inherit;
+          }
+        `}</style>
+      );
+    }
+
+    // ============ ONBOARDING ============
+    function Onboarding({ setProfile }) {
+      const [name, setName] = useState('');
+      const [level, setLevel] = useState('intermediate');
+      const [langs, setLangs] = useState(['Python']);
+
+      const toggle = (l) => {
+        setLangs(langs.includes(l) ? langs.filter(x => x !== l) : [...langs, l]);
+      };
+
+      const start = () => {
+        if (!name.trim()) return;
+        setProfile({
+          name: name.trim(), level, languages: langs,
+          streak: 1, lastActive: new Date().toISOString().split('T')[0],
+        });
+      };
+
+      const allLangs = ['Python', 'Java', 'C++', 'JavaScript', 'C', 'Go', 'Rust'];
+
+      return (
+        <div style={{
+          minHeight: '100vh', background: C.bg, color: C.text,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          fontFamily: '"IBM Plex Sans", system-ui, sans-serif', padding: 20,
+        }}>
+          <GlobalStyles />
+          <div style={{
+            maxWidth: 460, width: '100%', background: C.panel,
+            border: `1px solid ${C.border}`, borderRadius: 12, padding: 36,
+          }} className="fade-in">
+            <div style={{
+              width: 48, height: 48, borderRadius: 10,
+              background: `linear-gradient(135deg, ${C.accent}, ${C.accent3})`,
+              display: 'grid', placeItems: 'center', marginBottom: 20,
+            }}>
+              <Terminal size={22} color="#000" strokeWidth={2.5} />
+            </div>
+            <h1 style={{
+              fontFamily: 'ui-monospace, monospace', fontSize: 26, margin: 0,
+              letterSpacing: '-0.02em', fontWeight: 700,
+            }}>
+              cs.mentor<span style={{ color: C.accent }}>_</span>
+            </h1>
+            <p style={{ color: C.textDim, fontSize: 13, margin: '8px 0 28px', lineHeight: 1.6 }}>
+              Your AI academic coach & coding mentor.<br />
+              Let's set up your profile.
+            </p>
+
+            <Label>Your name</Label>
+            <input
+              value={name} onChange={e => setName(e.target.value)}
+              placeholder="e.g. Benedict"
+              style={{
+                width: '100%', padding: '11px 14px', background: C.panel2,
+                border: `1px solid ${C.border}`, borderRadius: 6,
+                color: C.text, fontSize: 13, outline: 'none',
+                fontFamily: 'inherit', marginBottom: 20,
+              }}
+              onKeyDown={e => e.key === 'Enter' && start()}
+            />
+
+            <Label>Experience level</Label>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, marginBottom: 20 }}>
+              {['beginner', 'intermediate', 'advanced'].map(l => (
+                <button key={l} onClick={() => setLevel(l)} style={{
+                  padding: '10px', borderRadius: 6,
+                  background: level === l ? C.accent : C.panel2,
+                  color: level === l ? '#000' : C.textDim,
+                  border: `1px solid ${level === l ? C.accent : C.border}`,
+                  fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                  textTransform: 'capitalize', transition: 'all 0.15s',
+                }}>{l}</button>
+              ))}
+            </div>
+
+            <Label>Languages you use</Label>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 28 }}>
+              {allLangs.map(l => {
+                const on = langs.includes(l);
+                return (
+                  <button key={l} onClick={() => toggle(l)} style={{
+                    padding: '7px 12px', borderRadius: 999,
+                    background: on ? C.accent : 'transparent',
+                    color: on ? '#000' : C.textDim,
+                    border: `1px solid ${on ? C.accent : C.border}`,
+                    fontSize: 12, fontWeight: 500, cursor: 'pointer',
+                    fontFamily: 'ui-monospace, monospace',
+                  }}>{l}</button>
+                );
+              })}
+            </div>
+
+            <button onClick={start} disabled={!name.trim()} style={{
+              width: '100%', padding: '13px',
+              background: name.trim() ? C.accent : C.panel2,
+              color: name.trim() ? '#000' : C.textMute,
+              border: 'none', borderRadius: 8,
+              fontSize: 14, fontWeight: 600, cursor: name.trim() ? 'pointer' : 'not-allowed',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+              fontFamily: 'inherit',
+            }}>
+              Begin <ArrowRight size={15} />
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    function Label({ children, style }) {
+      return (
+        <div style={{
+          fontSize: 11, color: C.textDim, textTransform: 'uppercase',
+          letterSpacing: '0.1em', marginBottom: 8, fontWeight: 600, ...style,
+        }}>{children}</div>
+      );
+    }
+
+    // ============ DEFAULT DATA ============
+    const defaultTopics = [
+      { id: 't1', name: 'Data Structures', category: 'DSA', mastery: 40, lastStudied: null },
+      { id: 't2', name: 'Algorithms', category: 'DSA', mastery: 30, lastStudied: null },
+      { id: 't3', name: 'Operating Systems', category: 'Systems', mastery: 50, lastStudied: null },
+      { id: 't4', name: 'Databases', category: 'Systems', mastery: 45, lastStudied: null },
+      { id: 't5', name: 'Web Development', category: 'Applied', mastery: 60, lastStudied: null },
+      { id: 't6', name: 'Networks', category: 'Systems', mastery: 25, lastStudied: null },
+    ];
+
+    // ============ DASHBOARD ============
+    function Dashboard({ ctx, setTab }) {
+      const { profile, topics, tasks, studyMinutes, problemsSolved, focusLog } = ctx;
+      const todayTasks = tasks.filter(t => !t.done).slice(0, 4);
+      const weakest = [...topics].sort((a, b) => a.mastery - b.mastery).slice(0, 3);
+      const avgMastery = Math.round(topics.reduce((s, t) => s + t.mastery, 0) / topics.length);
+      const todayFocus = focusLog.filter(f => f.date === new Date().toISOString().split('T')[0]);
+      const todayMin = todayFocus.reduce((s, f) => s + f.minutes, 0);
+
+      return (
+        <div className="fade-in">
+          <Header
+            title={`Good ${greeting()}, ${profile.name}`}
+            subtitle="Here's where you stand today"
+          />
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 16, marginBottom: 32 }}>
+            <Stat icon={Clock} label="Study Today" value={`${todayMin}m`} color={C.accent} />
+            <Stat icon={Code2} label="Problems Solved" value={problemsSolved} color={C.accent3} />
+            <Stat icon={Target} label="Avg Mastery" value={`${avgMastery}%`} color={C.accent2} />
+            <Stat icon={Flame} label="Streak" value={`${profile.streak}d`} color={C.danger} />
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20, marginBottom: 20 }}>
+            <Card>
+              <CardTitle icon={AlertCircle} color={C.accent2}>Weak areas</CardTitle>
+              <div style={{ marginTop: 14 }}>
+                {weakest.map(t => (
+                  <div key={t.id} style={{
+                    display: 'flex', alignItems: 'center', gap: 12,
+                    padding: '10px 0', borderBottom: `1px solid ${C.border}`,
+                  }}>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontSize: 13, fontWeight: 500 }}>{t.name}</div>
+                      <div style={{ fontSize: 11, color: C.textMute, marginTop: 2 }}>{t.category}</div>
+                    </div>
+                    <MasteryBar mastery={t.mastery} />
+                  </div>
+                ))}
+              </div>
+              <button onClick={() => setTab('coach')} style={btnSecondary}>
+                Get AI recommendation <ArrowRight size={13} />
+              </button>
+            </Card>
+
+            <Card>
+              <CardTitle icon={Check} color={C.accent}>Today's tasks</CardTitle>
+              <div style={{ marginTop: 14 }}>
+                {todayTasks.length === 0 ? (
+                  <div style={{ color: C.textMute, fontSize: 13, padding: '20px 0', textAlign: 'center' }}>
+                    No pending tasks.
+                  </div>
+                ) : todayTasks.map(t => (
+                  <div key={t.id} style={{
+                    display: 'flex', alignItems: 'center', gap: 10,
+                    padding: '10px 0', borderBottom: `1px solid ${C.border}`,
+                  }}>
+                    <div style={{
+                      width: 6, height: 6, borderRadius: '50%',
+                      background: t.priority === 'high' ? C.danger :
+                        t.priority === 'medium' ? C.accent2 : C.info,
+                    }} />
+                    <div style={{ flex: 1, fontSize: 13 }}>{t.title}</div>
+                    {t.time && (
+                      <div style={{ fontSize: 11, color: C.textMute, fontFamily: 'ui-monospace, monospace' }}>
+                        {t.time}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <button onClick={() => setTab('schedule')} style={btnSecondary}>
+                View schedule <ArrowRight size={13} />
+              </button>
+            </Card>
+          </div>
+
+          <Card>
+            <CardTitle icon={Zap} color={C.accent3}>Quick actions</CardTitle>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginTop: 14 }}>
+              <QuickAction icon={Brain} label="Ask AI coach" onClick={() => setTab('coach')} />
+              <QuickAction icon={Code2} label="Daily challenge" onClick={() => setTab('code')} />
+              <QuickAction icon={Target} label="Start focus" onClick={() => setTab('focus')} />
+              <QuickAction icon={BookOpen} label="Log a topic" onClick={() => setTab('topics')} />
+            </div>
+          </Card>
+        </div>
+      );
+    }
+
+    function Stat({ icon: Icon, label, value, color }) {
+      return (
+        <div style={{
+          background: C.panel, border: `1px solid ${C.border}`,
+          borderRadius: 10, padding: 18,
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+            <Icon size={14} color={color} />
+            <span style={{
+              fontSize: 11, color: C.textDim, textTransform: 'uppercase',
+              letterSpacing: '0.08em', fontWeight: 500,
+            }}>{label}</span>
+          </div>
+          <div style={{
+            fontFamily: 'ui-monospace, monospace', fontSize: 24,
+            fontWeight: 700, color: C.text, letterSpacing: '-0.02em',
+          }}>{value}</div>
+        </div>
+      );
+    }
+
+    function MasteryBar({ mastery }) {
+      const color = mastery < 40 ? C.danger : mastery < 70 ? C.accent2 : C.accent;
+      return (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 100 }}>
+          <div style={{ flex: 1, height: 4, background: C.border, borderRadius: 2, overflow: 'hidden' }}>
+            <div style={{ width: `${mastery}%`, height: '100%', background: color, transition: 'width 0.4s' }} />
+          </div>
+          <div style={{ fontSize: 11, fontFamily: 'ui-monospace, monospace', color: C.textDim, width: 30, textAlign: 'right' }}>
+            {mastery}%
+          </div>
+        </div>
+      );
+    }
+
+    function QuickAction({ icon: Icon, label, onClick }) {
+      return (
+        <button onClick={onClick} style={{
+          background: C.panel2, border: `1px solid ${C.border}`,
+          borderRadius: 8, padding: '14px 12px', cursor: 'pointer',
+          color: C.text, textAlign: 'left', transition: 'all 0.15s',
+          display: 'flex', flexDirection: 'column', gap: 10,
+        }}
+          onMouseEnter={e => { e.currentTarget.style.borderColor = C.borderLight; e.currentTarget.style.background = C.panel; }}
+          onMouseLeave={e => { e.currentTarget.style.borderColor = C.border; e.currentTarget.style.background = C.panel2; }}
+        >
+          <Icon size={16} color={C.accent} />
+          <span style={{ fontSize: 12, fontWeight: 500 }}>{label}</span>
+        </button>
+      );
+    }
+
+    function Header({ title, subtitle }) {
+      return (
+        <div style={{ marginBottom: 28 }}>
+          <h1 style={{
+            fontFamily: 'ui-monospace, monospace', fontSize: 26, margin: 0,
+            fontWeight: 700, letterSpacing: '-0.02em',
+          }}>
+            {title}
+          </h1>
+          {subtitle && (
+            <p style={{ color: C.textDim, fontSize: 13, margin: '6px 0 0' }}>{subtitle}</p>
+          )}
+        </div>
+      );
+    }
+
+    function Card({ children, style }) {
+      return (
+        <div style={{
+          background: C.panel, border: `1px solid ${C.border}`,
+          borderRadius: 10, padding: 20, ...style,
+        }}>{children}</div>
+      );
+    }
+
+    function CardTitle({ icon: Icon, color, children }) {
+      return (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {Icon && <Icon size={14} color={color || C.accent} />}
+          <span style={{
+            fontSize: 11, color: C.textDim, textTransform: 'uppercase',
+            letterSpacing: '0.1em', fontWeight: 600,
+          }}>{children}</span>
+        </div>
+      );
+    }
+
+    const btnSecondary = {
+      marginTop: 14, background: 'none', border: `1px solid ${C.border}`,
+      color: C.text, padding: '8px 12px', borderRadius: 6,
+      fontSize: 12, cursor: 'pointer', display: 'inline-flex',
+      alignItems: 'center', gap: 6, fontFamily: 'inherit',
+    };
+
+    const btnPrimary = {
+      background: C.accent, border: 'none', color: '#000',
+      padding: '10px 16px', borderRadius: 6, fontSize: 13, fontWeight: 600,
+      cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 6,
+      fontFamily: 'inherit',
+    };
+
+    function greeting() {
+      const h = new Date().getHours();
+      if (h < 12) return 'morning';
+      if (h < 18) return 'afternoon';
+      return 'evening';
+    }
+
+    // ============ AI COACH ============
+    function Coach({ ctx }) {
+      const { profile, topics } = ctx;
+      const [messages, setMessages] = useState([]);
+      const [input, setInput] = useState('');
+      const [loading, setLoading] = useState(false);
+      const scrollRef = useRef(null);
+
+      useEffect(() => {
+        (async () => {
+          const stored = await storage.get('chatHistory', []);
+          setMessages(stored);
+        })();
+      }, []);
+
+      useEffect(() => {
+        storage.set('chatHistory', messages);
+        if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+      }, [messages]);
+
+      const buildSystemPrompt = () => {
+        const weak = [...topics].sort((a, b) => a.mastery - b.mastery).slice(0, 3);
+        return `You are CS Mentor AI — a personal computer science tutor for ${profile.name}, a ${profile.level} CS student using ${profile.languages.join(', ')}.
+Weakest topics: ${weak.map(t => `${t.name} (${t.mastery}%)`).join(', ')}.
+Be direct and practical. Use **bold** and - for bullets. Keep under 200 words.`;
+      };
+
+      const send = async (text) => {
+        const q = (text || input).trim();
+        if (!q || loading) return;
+        const newMsgs = [...messages, { role: 'user', content: q }];
+        setMessages(newMsgs);
+        setInput('');
+        setLoading(true);
+        try {
+          const history = newMsgs.slice(-8).map(m => `${m.role === 'user' ? 'Student' : 'Mentor'}: ${m.content}`).join('\n\n');
+          const reply = await askClaude(history + '\n\nMentor:', buildSystemPrompt());
+          setMessages([...newMsgs, { role: 'assistant', content: reply }]);
+        } catch (e) {
+          setMessages([...newMsgs, { role: 'assistant', content: '⚠️ Error: ' + e.message }]);
+        }
+        setLoading(false);
+      };
+
+      const prompts = [
+        'Build me a DSA roadmap',
+        'Best way to learn databases?',
+        'Explain Big-O simply',
+        'I struggle with implementation',
+      ];
+
+      return (
+        <div className="fade-in">
+          <Header title="AI Coach" subtitle="Ask about CS topics, strategies, or study plans" />
+
+          <Card style={{ padding: 0, display: 'flex', flexDirection: 'column', height: 'calc(100vh - 200px)', minHeight: 500 }}>
+            <div ref={scrollRef} style={{ flex: 1, overflow: 'auto', padding: 24 }}>
+              {messages.length === 0 ? (
+                <div style={{ textAlign: 'center', paddingTop: 40 }}>
+                  <div style={{
+                    width: 48, height: 48, borderRadius: 12,
+                    background: `linear-gradient(135deg, ${C.accent3}, ${C.accent})`,
+                    display: 'grid', placeItems: 'center', margin: '0 auto 16px',
+                  }}>
+                    <Brain size={22} color="#000" />
+                  </div>
+                  <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 6 }}>
+                    Hi {profile.name}. What should we work on?
+                  </div>
+                  <div style={{ color: C.textDim, fontSize: 12, marginBottom: 24 }}>
+                    I know your topics, level, and weak areas.
+                  </div>
+                  <div style={{
+                    display: 'flex', gap: 8, flexWrap: 'wrap',
+                    justifyContent: 'center', maxWidth: 480, margin: '0 auto',
+                  }}>
+                    {prompts.map(p => (
+                      <button key={p} onClick={() => send(p)} style={{
+                        padding: '8px 14px', background: C.panel2,
+                        border: `1px solid ${C.border}`, borderRadius: 999,
+                        color: C.text, fontSize: 12, cursor: 'pointer',
+                        fontFamily: 'inherit',
+                      }}>{p}</button>
+                    ))}
+                  </div>
+                </div>
+              ) : messages.map((m, i) => <Message key={i} msg={m} />)}
+              {loading && (
+                <div style={{ display: 'flex', gap: 10, padding: '12px 0', alignItems: 'center' }}>
+                  <Loader2 size={14} className="spin" color={C.textDim} />
+                  <span style={{ color: C.textDim, fontSize: 12 }}>thinking…</span>
+                </div>
+              )}
+            </div>
+
+            <div style={{ borderTop: `1px solid ${C.border}`, padding: 16, display: 'flex', gap: 8 }}>
+              <input
+                value={input} onChange={e => setInput(e.target.value)}
+                placeholder="Ask about algorithms, strategies…"
+                style={{
+                  flex: 1, padding: '11px 14px', background: C.panel2,
+                  border: `1px solid ${C.border}`, borderRadius: 6,
+                  color: C.text, fontSize: 13, outline: 'none',
+                  fontFamily: 'inherit',
+                }}
+                onKeyDown={e => e.key === 'Enter' && send()}
+                disabled={loading}
+              />
+              <button onClick={() => send()} disabled={!input.trim() || loading} style={{
+                ...btnPrimary,
+                background: input.trim() ? C.accent : C.panel2,
+                color: input.trim() ? '#000' : C.textMute,
+              }}>
+                <Send size={14} />
+              </button>
+            </div>
+          </Card>
+        </div>
+      );
+    }
+
+    function Message({ msg }) {
+      const isUser = msg.role === 'user';
+      return (
+        <div style={{ display: 'flex', gap: 10, padding: '12px 0' }}>
+          <div style={{
+            width: 28, height: 28, borderRadius: 7, flexShrink: 0,
+            background: isUser ? C.panel2 : `linear-gradient(135deg, ${C.accent3}, ${C.accent})`,
+            border: isUser ? `1px solid ${C.border}` : 'none',
+            display: 'grid', placeItems: 'center',
+            fontSize: 11, fontWeight: 600, color: isUser ? C.text : '#000',
+          }}>
+            {isUser ? 'U' : <Brain size={14} color="#000" />}
+          </div>
+          <div style={{ flex: 1, paddingTop: 4 }}>
+            <div style={{
+              fontSize: 11, color: C.textMute, marginBottom: 4,
+              textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 600,
+            }}>{isUser ? 'You' : 'Mentor'}</div>
+            <div style={{ fontSize: 13.5, lineHeight: 1.65, color: C.text }}>
+              {msg.content}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    // ============ CODE LAB ============
+    function CodeLab({ ctx }) {
+      return (
+        <div className="fade-in">
+          <Header title="Code Lab" subtitle="Challenges, ideas, and AI debugging" />
+          <Card>
+            <div style={{ textAlign: 'center', padding: '40px 20px', color: C.textDim }}>
+              <Code2 size={28} style={{ marginBottom: 12, opacity: 0.5 }} />
+              <div style={{ fontSize: 14 }}>Code Lab features coming soon</div>
+              <div style={{ fontSize: 12, marginTop: 6 }}>Configure your API key in Settings to enable AI features</div>
+            </div>
+          </Card>
+        </div>
+      );
+    }
+
+    // ============ SCHEDULE ============
+    function Schedule({ ctx }) {
+      const { tasks, setTasks } = ctx;
+      const [title, setTitle] = useState('');
+
+      const add = () => {
+        if (!title.trim()) return;
+        setTasks([{ id: Date.now().toString(), title: title.trim(), done: false }, ...tasks]);
+        setTitle('');
+      };
+
+      const toggle = (id) => {
+        setTasks(tasks.map(t => t.id === id ? { ...t, done: !t.done } : t));
+      };
+
+      const remove = (id) => setTasks(tasks.filter(t => t.id !== id));
+
+      return (
+        <div className="fade-in">
+          <Header title="Schedule" subtitle="Manage your study tasks" />
+          <Card>
+            <div style={{ marginBottom: 16 }}>
+              <input
+                value={title} onChange={e => setTitle(e.target.value)}
+                placeholder="Add a new task"
+                style={{
+                  width: '100%', padding: '11px 14px', background: C.panel2,
+                  border: `1px solid ${C.border}`, borderRadius: 6,
+                  color: C.text, fontSize: 13, outline: 'none',
+                  fontFamily: 'inherit', marginBottom: 8,
+                }}
+                onKeyDown={e => e.key === 'Enter' && add()}
+              />
+              <button onClick={add} style={btnPrimary}>
+                <Plus size={14} /> Add task
+              </button>
+            </div>
+
+            <div>
+              {tasks.length === 0 ? (
+                <div style={{ color: C.textMute, fontSize: 13, padding: '20px 0', textAlign: 'center' }}>
+                  No tasks yet.
+                </div>
+              ) : tasks.map(t => (
+                <div key={t.id} style={{
+                  display: 'flex', alignItems: 'center', gap: 12,
+                  padding: '10px 0', borderBottom: `1px solid ${C.border}`,
+                  opacity: t.done ? 0.5 : 1,
+                }}>
+                  <button onClick={() => toggle(t.id)} style={{
+                    width: 18, height: 18, borderRadius: 4, flexShrink: 0,
+                    border: `1.5px solid ${t.done ? C.accent : C.borderLight}`,
+                    background: t.done ? C.accent : 'transparent',
+                    cursor: 'pointer', display: 'grid', placeItems: 'center', padding: 0,
+                  }}>
+                    {t.done && <Check size={12} color="#000" strokeWidth={3} />}
+                  </button>
+                  <div style={{ flex: 1, fontSize: 13, textDecoration: t.done ? 'line-through' : 'none' }}>
+                    {t.title}
+                  </div>
+                  <button onClick={() => remove(t.id)} style={{
+                    background: 'none', border: 'none', color: C.textMute,
+                    cursor: 'pointer', padding: 4,
+                  }}>
+                    <X size={14} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </Card>
+        </div>
+      );
+    }
+
+    // ============ FOCUS ============
+    function Focus({ ctx }) {
+      const [seconds, setSeconds] = useState(25 * 60);
+      const [running, setRunning] = useState(false);
+      const [mode, setMode] = useState('work');
+      const [workDur] = useState(25);
+      const [breakDur] = useState(5);
+
+      useEffect(() => {
+        if (running) {
+          const interval = setInterval(() => {
+            setSeconds(s => s > 0 ? s - 1 : 0);
+          }, 1000);
+          return () => clearInterval(interval);
+        }
+      }, [running]);
+
+      const mm = Math.floor(seconds / 60).toString().padStart(2, '0');
+      const ss = (seconds % 60).toString().padStart(2, '0');
+
+      return (
+        <div className="fade-in">
+          <Header title="Focus" subtitle="Pomodoro timer for deep work" />
+          <Card style={{ padding: 32, textAlign: 'center' }}>
+            <div style={{ marginBottom: 24 }}>
+              <button onClick={() => setMode('work')} style={{
+                padding: '6px 14px', marginRight: 10, borderRadius: 999,
+                background: mode === 'work' ? C.panel2 : 'transparent',
+                border: `1px solid ${mode === 'work' ? C.borderLight : C.border}`,
+                color: C.text, fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                fontFamily: 'inherit',
+              }}>Work</button>
+              <button onClick={() => setMode('break')} style={{
+                padding: '6px 14px', borderRadius: 999,
+                background: mode === 'break' ? C.panel2 : 'transparent',
+                border: `1px solid ${mode === 'break' ? C.borderLight : C.border}`,
+                color: C.text, fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                fontFamily: 'inherit',
+              }}>Break</button>
+            </div>
+
+            <div style={{
+              fontFamily: 'ui-monospace, monospace',
+              fontSize: 96, fontWeight: 700,
+              letterSpacing: '-0.04em', lineHeight: 1,
+              color: mode === 'work' ? C.accent : C.accent2,
+              margin: '20px 0',
+            }}>
+              {mm}:{ss}
+            </div>
+
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
+              <button onClick={() => setRunning(!running)} style={{
+                ...btnPrimary, padding: '12px 24px',
+                background: mode === 'work' ? C.accent : C.accent2,
+              }}>
+                {running ? <><Pause size={14} /> Pause</> : <><Play size={14} /> Start</>}
+              </button>
+              <button onClick={() => setSeconds(mode === 'work' ? workDur * 60 : breakDur * 60)} style={btnSecondary}>
+                <RotateCcw size={13} /> Reset
+              </button>
+            </div>
+          </Card>
+        </div>
+      );
+    }
+
+    // ============ TOPICS ============
+    function Topics({ ctx }) {
+      const { topics, setTopics } = ctx;
+      const [newName, setNewName] = useState('');
+
+      const add = () => {
+        if (!newName.trim()) return;
+        setTopics([...topics, {
+          id: 't' + Date.now(), name: newName.trim(),
+          category: 'Other', mastery: 20, lastStudied: null,
+        }]);
+        setNewName('');
+      };
+
+      const updateMastery = (id, delta) => {
+        setTopics(topics.map(t => t.id === id ? {
+          ...t, mastery: Math.max(0, Math.min(100, t.mastery + delta))
+        } : t));
+      };
+
+      const remove = (id) => setTopics(topics.filter(t => t.id !== id));
+
+      return (
+        <div className="fade-in">
+          <Header title="Topics" subtitle="Track your mastery across CS subjects" />
+
+          <Card style={{ marginBottom: 20 }}>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input
+                value={newName} onChange={e => setNewName(e.target.value)}
+                placeholder="Topic name"
+                style={{
+                  flex: 1, padding: '11px 14px', background: C.panel2,
+                  border: `1px solid ${C.border}`, borderRadius: 6,
+                  color: C.text, fontSize: 13, outline: 'none',
+                  fontFamily: 'inherit',
+                }}
+                onKeyDown={e => e.key === 'Enter' && add()}
+              />
+              <button onClick={add} style={btnPrimary}>
+                <Plus size={14} /> Add
+              </button>
+            </div>
+          </Card>
+
+          <Card>
+            {topics.length === 0 ? (
+              <div style={{ color: C.textMute, fontSize: 13, padding: '20px 0', textAlign: 'center' }}>
+                No topics yet. Add your first topic above.
+              </div>
+            ) : topics.map(t => (
+              <div key={t.id} style={{
+                display: 'flex', alignItems: 'center', gap: 14,
+                padding: '12px 0', borderBottom: `1px solid ${C.border}`,
+              }}>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 14, fontWeight: 500 }}>{t.name}</div>
+                  <div style={{ fontSize: 11, color: C.textMute, marginTop: 3 }}>Mastery: {t.mastery}%</div>
+                </div>
+                <div style={{ display: 'flex', gap: 4 }}>
+                  <button onClick={() => updateMastery(t.id, -10)} style={{
+                    background: C.panel2, border: `1px solid ${C.border}`,
+                    color: C.text, padding: '5px 10px', borderRadius: 4,
+                    fontSize: 11, fontWeight: 600, cursor: 'pointer',
+                    fontFamily: 'ui-monospace, monospace',
+                  }}>−10</button>
+                  <button onClick={() => updateMastery(t.id, 10)} style={{
+                    background: C.accent, color: '#000', border: 'none',
+                    padding: '5px 10px', borderRadius: 4,
+                    fontSize: 11, fontWeight: 600, cursor: 'pointer',
+                    fontFamily: 'ui-monospace, monospace',
+                  }}>+10</button>
+                </div>
+                <button onClick={() => remove(t.id)} style={{
+                  background: 'none', border: 'none', color: C.textMute,
+                  cursor: 'pointer', padding: 4,
+                }}>
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            ))}
+          </Card>
+        </div>
+      );
+    }
+
+    // ============ RENDER APP ============
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
